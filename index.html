@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KUET CGPA Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 200px;
+      background: #2c3e50;
+      color: white;
+      height: 100vh;
+      padding: 20px 0;
+      position: fixed;
+    }
+
+    .sidebar-option {
+      padding: 15px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .sidebar-option:hover {
+      background-color: #34495e;
+    }
+
+    /* Changed semester button color to purple */
+    .sidebar-option.active[data-view="semester"] {
+      background-color: #8e44ad;
+    }
+
+    /* Keep total CGPA button color blue when active */
+    .sidebar-option.active[data-view="total"] {
+      background-color: #3498db;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      margin-left: 200px;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 350px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      height: fit-content;
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 20px;
+    }
+
+    .subject {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    input, select, button {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 1em;
+    }
+
+    button {
+      cursor: pointer;
+      margin-top: 5px;
+      color: white;
+      transition: background-color 0.3s;
+      border: none;
+    }
+
+    #add {
+      background-color: #27ae60;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+
+    #add:hover {
+      background-color: #2ecc71;
+    }
+
+    #calculate {
+      background-color: #2980b9;
+      width: 100%;
+    }
+
+    #calculate:hover {
+      background-color: #3498db;
+    }
+
+    #reset {
+      background-color: #e74c3c;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    #reset:hover {
+      background-color: #c0392b;
+    }
+
+    #print {
+      background-color: #f39c12;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    #print:hover {
+      background-color: #e67e22;
+    }
+
+    #result {
+      text-align: center;
+      margin-top: 20px;
+      color: #e67e22;
+      font-weight: bold;
+      font-size: 1.2em;
+    }
+
+    .remove-btn {
+      background-color: #95a5a6;
+      width: 30px;
+      padding: 8px 0;
+    }
+
+    .remove-btn:hover {
+      background-color: #7f8c8d;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    .help-btn {
+      background-color: #9b59b6;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .help-btn:hover {
+      background-color: #8e44ad;
+    }
+
+    .help-section {
+      display: none;
+      margin-top: 15px;
+      padding: 10px;
+      background-color: #f8f9fa;
+      border-radius: 5px;
+      border-left: 4px solid #3498db;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .sidebar {
+        display: none;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+      .container {
+        width: 100%;
+        box-shadow: none;
+        padding: 10px;
+        border: none;
+      }
+      button {
+        display: none !important;
+      }
+      .print-only {
+        display: block;
+        text-align: center;
+        margin-top: 20px;
+        font-size: 1.1em;
+      }
+      .help-section {
+        display: block !important;
+        border-left: none;
+        background-color: transparent;
+        padding: 5px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0;
+      }
+      th, td {
+        border: 1px solid #000;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+    }
+
+    /* Total CGPA styles */
+    .total-cgpa-container {
+      display: none;
+    }
+
+    .semester-container {
+      display: block;
+    }
+
+    .cgpa-input {
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cgpa-input label {
+      width: 70px;
+    }
+
+    .semester-group {
+      margin-bottom: 15px;
+      padding: 10px;
+      background-color: #f8f9fa;
+      border-radius: 5px;
+    }
+
+    .semester-group h3 {
+      margin-top: 0;
+      color: #2c3e50;
+    }
+
+    /* Updated Total CGPA Button Styles */
+    #add-semester {
+      background-color: #27ae60;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    
+    #add-semester:hover {
+      background-color: #2ecc71;
+    }
+    
+    #calculate-total {
+      background-color: #2980b9;
+      width: 100%;
+    }
+    
+    #calculate-total:hover {
+      background-color: #3498db;
+    }
+    
+    #reset-total {
+      background-color: #e74c3c;
+      width: 100%;
+      margin-top: 10px;
+    }
+    
+    #reset-total:hover {
+      background-color: #c0392b;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="sidebar-option active" data-view="semester">Semester</div>
+    <div class="sidebar-option" data-view="total">Total CGPA</div>
+  </div>
+
+  <div class="main-content">
+    <!-- Semester Calculator -->
+    <div class="container semester-container" id="semester-calculator">
+      <h1>KUET CGPA Calculator</h1>
+      <div id="subjects">
+        <div class="subject">
+          <label for="credit1" class="sr-only">Credit</label>
+          <input type="number" id="credit1" placeholder="Credit" class="credit" min="0" step="0.01" />
+          <label for="grade1" class="sr-only">Grade</label>
+          <select id="grade1" class="grade">
+            <option value="">Grade</option>
+            <option value="4.00">A+</option>
+            <option value="3.75">A</option>
+            <option value="3.50">A-</option>
+            <option value="3.25">B+</option>
+            <option value="3.00">B</option>
+            <option value="2.75">B-</option>
+            <option value="2.50">C+</option>
+            <option value="2.25">C</option>
+            <option value="2.00">D</option>
+            <option value="0.00">F</option>
+          </select>
+          <button class="remove-btn" disabled>×</button>
+        </div>
+      </div>
+      <button id="add">+ Add Subject</button>
+      <button id="calculate">Calculate CGPA</button>
+      <button id="reset">Reset</button>
+      <button id="print">Print Results</button>
+      <button class="help-btn">Show Help</button>
+      
+      <div class="help-section">
+        <h3>Grading System</h3>
+        <ul>
+          <li>A+ = 4.00</li>
+          <li>A = 3.75</li>
+          <li>A- = 3.50</li>
+          <li>B+ = 3.25</li>
+          <li>B = 3.00</li>
+          <li>B- = 2.75</li>
+          <li>C+ = 2.50</li>
+          <li>C = 2.25</li>
+          <li>D = 2.00</li>
+          <li>F = 0.00</li>
+        </ul>
+        <p>CGPA = Σ(Credit × Grade Point) / Total Credits</p>
+      </div>
+      
+      <h2 id="result">CGPA: --</h2>
+      <div id="printResults" class="print-only"></div>
+    </div>
+
+    <!-- Total CGPA Calculator -->
+    <div class="container total-cgpa-container" id="total-cgpa-calculator">
+      <h1>Total CGPA Calculator</h1>
+      <div id="cgpa-inputs">
+        <div class="semester-group" data-semester="1">
+          <h3>Semester 1</h3>
+          <div class="cgpa-input">
+            <label>CGPA:</label>
+            <input type="number" class="semester-cgpa" min="0" max="4.00" step="0.01" placeholder="0.00 - 4.00">
+          </div>
+          <div class="cgpa-input">
+            <label>Credits:</label>
+            <input type="number" class="semester-credits" min="0" step="1" placeholder="Total credits">
+          </div>
+        </div>
+      </div>
+      <button id="add-semester">+ Add Semester</button>
+      <button id="calculate-total">Calculate Total CGPA</button>
+      <button id="reset-total">Reset</button>
+      <h2 id="total-result">Total CGPA: --</h2>
+    </div>
+  </div>
+
+  <script>
+    let subjectCount = 1;
+    let semesterCount = 1;
+
+    // Sidebar navigation
+    document.querySelectorAll('.sidebar-option').forEach(option => {
+      option.addEventListener('click', function() {
+        document.querySelectorAll('.sidebar-option').forEach(opt => opt.classList.remove('active'));
+        this.classList.add('active');
+        
+        if (this.dataset.view === 'semester') {
+          document.getElementById('semester-calculator').style.display = 'block';
+          document.getElementById('total-cgpa-calculator').style.display = 'none';
+        } else {
+          document.getElementById('semester-calculator').style.display = 'none';
+          document.getElementById('total-cgpa-calculator').style.display = 'block';
+        }
+      });
+    });
+
+    // Semester Calculator Functions
+    document.getElementById("add").addEventListener("click", function() {
+      subjectCount++;
+      const div = document.createElement("div");
+      div.classList.add("subject");
+      div.innerHTML = `
+        <label for="credit${subjectCount}" class="sr-only">Credit</label>
+        <input type="number" id="credit${subjectCount}" placeholder="Credit" class="credit" min="0" step="0.01" />
+        <label for="grade${subjectCount}" class="sr-only">Grade</label>
+        <select id="grade${subjectCount}" class="grade">
+          <option value="">Grade</option>
+          <option value="4.00">A+</option>
+          <option value="3.75">A</option>
+          <option value="3.50">A-</option>
+          <option value="3.25">B+</option>
+          <option value="3.00">B</option>
+          <option value="2.75">B-</option>
+          <option value="2.50">C+</option>
+          <option value="2.25">C</option>
+          <option value="2.00">D</option>
+          <option value="0.00">F</option>
+        </select>
+        <button class="remove-btn">×</button>
+      `;
+      document.getElementById("subjects").appendChild(div);
+      
+      div.querySelector(".remove-btn").addEventListener("click", function() {
+        div.remove();
+      });
+    });
+
+    document.getElementById("calculate").addEventListener("click", function() {
+      const credits = document.querySelectorAll(".credit");
+      const grades = document.querySelectorAll(".grade");
+
+      let totalCredits = 0;
+      let totalPoints = 0;
+      let hasErrors = false;
+      let results = [];
+
+      credits.forEach((creditInput, index) => {
+        const credit = parseFloat(creditInput.value);
+        const gradeValue = grades[index].value;
+        const grade = parseFloat(gradeValue);
+        const gradeText = grades[index].options[grades[index].selectedIndex].text;
+
+        // Validate credit
+        if (isNaN(credit) || credit <= 0) {
+          creditInput.style.borderColor = "red";
+          hasErrors = true;
+          return;
+        } else {
+          creditInput.style.borderColor = "#ccc";
+        }
+
+        // Validate grade
+        if (gradeValue === "" || isNaN(grade)) {
+          grades[index].style.borderColor = "red";
+          hasErrors = true;
+          return;
+        } else {
+          grades[index].style.borderColor = "#ccc";
+        }
+
+        totalCredits += credit;
+        totalPoints += credit * grade;
+        results.push({
+          credit: credit,
+          grade: gradeText,
+          points: (credit * grade).toFixed(2)
+        });
+      });
+
+      if (hasErrors) {
+        alert("Please enter valid credit and grade values for all subjects");
+        return;
+      }
+
+      if (totalCredits > 0) {
+        const cgpa = totalPoints / totalCredits;
+        document.getElementById("result").innerText = `CGPA: ${cgpa.toFixed(2)}`;
+        updatePrintContent(results, totalCredits, cgpa.toFixed(2));
+        localStorage.setItem('lastCGPA', cgpa.toFixed(2));
+      } else {
+        document.getElementById("result").innerText = "CGPA: --";
+        document.getElementById("printResults").innerHTML = "";
+      }
+    });
+
+    function updatePrintContent(results, totalCredits, cgpa) {
+      let printHTML = `
+        <h2>KUET CGPA Result</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Credit</th>
+              <th>Grade</th>
+              <th>Points</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      results.forEach((result, index) => {
+        printHTML += `
+          <tr>
+            <td>Subject ${index+1}</td>
+            <td>${result.credit}</td>
+            <td>${result.grade}</td>
+            <td>${result.points}</td>
+          </tr>
+        `;
+      });
+
+      printHTML += `
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3"><strong>Total Credits</strong></td>
+              <td><strong>${totalCredits.toFixed(2)}</strong></td>
+            </tr>
+            <tr>
+              <td colspan="3"><strong>CGPA</strong></td>
+              <td><strong>${cgpa}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+        <p>Calculated on: ${new Date().toLocaleString()}</p>
+      `;
+
+      document.getElementById("printResults").innerHTML = printHTML;
+    }
+
+    document.getElementById("print").addEventListener("click", function() {
+      if (document.getElementById("result").textContent !== "CGPA: --") {
+        window.print();
+      } else {
+        alert("Please calculate your CGPA first");
+      }
+    });
+
+    document.getElementById("reset").addEventListener("click", function() {
+      const credits = document.querySelectorAll(".credit");
+      const grades = document.querySelectorAll(".grade");
+      
+      credits.forEach(input => {
+        input.value = "";
+        input.style.borderColor = "#ccc";
+      });
+      
+      grades.forEach(select => {
+        select.value = "";
+        select.style.borderColor = "#ccc";
+      });
+      
+      document.getElementById("result").innerText = "CGPA: --";
+      document.getElementById("printResults").innerHTML = "";
+      
+      const subjects = document.querySelectorAll(".subject");
+      for (let i = subjects.length - 1; i > 0; i--) {
+        subjects[i].remove();
+      }
+      
+      subjectCount = 1;
+    });
+
+    document.querySelector(".help-btn").addEventListener("click", function() {
+      const helpSection = document.querySelector(".help-section");
+      if (helpSection.style.display === "block") {
+        helpSection.style.display = "none";
+        this.textContent = "Show Help";
+      } else {
+        helpSection.style.display = "block";
+        this.textContent = "Hide Help";
+      }
+    });
+
+    // Total CGPA Calculator Functions
+    document.getElementById("add-semester").addEventListener("click", function() {
+      semesterCount++;
+      const group = document.createElement("div");
+      group.className = "semester-group";
+      group.dataset.semester = semesterCount;
+      group.innerHTML = `
+        <h3>Semester ${semesterCount}</h3>
+        <div class="cgpa-input">
+          <label>CGPA:</label>
+          <input type="number" class="semester-cgpa" min="0" max="4.00" step="0.01" placeholder="0.00 - 4.00">
+        </div>
+        <div class="cgpa-input">
+          <label>Credits:</label>
+          <input type="number" class="semester-credits" min="0" step="1" placeholder="Total credits">
+        </div>
+      `;
+      document.getElementById("cgpa-inputs").appendChild(group);
+    });
+
+    document.getElementById("calculate-total").addEventListener("click", function() {
+      const cgpaInputs = document.querySelectorAll(".semester-cgpa");
+      const creditInputs = document.querySelectorAll(".semester-credits");
+      
+      let totalCredits = 0;
+      let totalPoints = 0;
+      let hasErrors = false;
+      
+      cgpaInputs.forEach((input, index) => {
+        const cgpa = parseFloat(input.value);
+        const credits = parseFloat(creditInputs[index].value);
+        
+        if (isNaN(cgpa) || cgpa < 0 || cgpa > 4.00) {
+          input.style.borderColor = "red";
+          hasErrors = true;
+        } else {
+          input.style.borderColor = "#ccc";
+        }
+        
+        if (isNaN(credits) || credits <= 0) {
+          creditInputs[index].style.borderColor = "red";
+          hasErrors = true;
+        } else {
+          creditInputs[index].style.borderColor = "#ccc";
+        }
+        
+        if (!isNaN(cgpa) && !isNaN(credits)) {
+          totalCredits += credits;
+          totalPoints += cgpa * credits;
+        }
+      });
+      
+      if (hasErrors) {
+        alert("Please enter valid CGPA (0-4.00) and credit values for all semesters");
+        return;
+      }
+      
+      if (totalCredits > 0) {
+        const totalCGPA = (totalPoints / totalCredits).toFixed(2);
+        document.getElementById("total-result").innerText = `Total CGPA: ${totalCGPA}`;
+      } else {
+        document.getElementById("total-result").innerText = "Total CGPA: --";
+      }
+    });
+
+    document.getElementById("reset-total").addEventListener("click", function() {
+      const cgpaInputs = document.querySelectorAll(".semester-cgpa");
+      const creditInputs = document.querySelectorAll(".semester-credits");
+      
+      cgpaInputs.forEach(input => {
+        input.value = "";
+        input.style.borderColor = "#ccc";
+      });
+      
+      creditInputs.forEach(input => {
+        input.value = "";
+        input.style.borderColor = "#ccc";
+      });
+      
+      document.getElementById("total-result").innerText = "Total CGPA: --";
+      
+      // Remove all semester groups except the first one
+      const groups = document.querySelectorAll(".semester-group");
+      for (let i = groups.length - 1; i > 0; i--) {
+        groups[i].remove();
+      }
+      
+      semesterCount = 1;
+    });
+
+    // Load last calculated CGPA if available
+    window.addEventListener('load', function() {
+      const lastCGPA = localStorage.getItem('lastCGPA');
+      if (lastCGPA) {
+        document.getElementById("result").innerText = `CGPA: ${lastCGPA}`;
+      }
+    });
+  </script>
+</body>
+</html>
